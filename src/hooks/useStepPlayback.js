@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
+const MIN_STEP_DURATION_MS = 150;
+
 /**
  * Step 목록을 받아 단계별 재생(이전/다음/재생/일시정지/초기화)을 관리하는 hook.
  *
@@ -36,7 +38,7 @@ export function useStepPlayback(steps, speed) {
       setCurrentStepIndex(nextIndex);
       // 마지막 Step에 도달하면 자동으로 일시정지한다(처음으로 순환하지 않음).
       if (nextIndex >= lastIndex) setIsPlaying(false);
-    }, Math.max(speed, 0));
+    }, Math.max(speed, MIN_STEP_DURATION_MS));
 
     return () => clearTimeout(timer);
   }, [isPlaying, currentStepIndex, lastIndex, speed]);
