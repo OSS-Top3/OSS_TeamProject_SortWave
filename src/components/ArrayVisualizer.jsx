@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import PropTypes from "prop-types";
 import ArrayLength from "./ArrayLength";
 import { SortSpeed } from "./SortSpeed";
 import SortButton from "./SortButton";
@@ -18,6 +19,26 @@ const stepGenerators = {
 // 단계 모드가 아닐 때 매 렌더마다 새 빈 배열이 생겨 hook이 불필요하게 초기화되지 않도록 고정한다.
 const EMPTY_STEPS = [];
 
+// 화면의 한 단계는 배열이 실제로 바뀐 순간 하나다.
+// 그 전에 일어난 비교들은 버리지 않고 다음 변화 Step에 compared(비교한 인덱스)와 lines(비교 코드 줄)로 묶는다.
+// 마지막 변화 뒤의 비교는 complete Step에 묶인다.
+const groupStepsByChange = (steps) => {
+  const grouped = [];
+  let compared = [];
+  let compared_lines = [];
+  for (const step of steps) {
+    if (step.type === "compare") {
+      compared.push(...step.indices);
+      compared_lines.push(...(step.lines ?? []));
+      continue;
+    }
+    grouped.push({ ...step, compared, lines: [...new Set([...compared_lines, ...(step.lines ?? [])])] });
+    compared = [];
+    compared_lines = [];
+  }
+  return grouped;
+};
+
 const generateRandomArrayOfSizeN = (n) => {
   if (n <= 0) return [];
 
@@ -28,7 +49,8 @@ const generateRandomArrayOfSizeN = (n) => {
   return array;
 };
 
-export const ArrayVisualiser = () => {
+// algorithm: 상단 탭에서 고른 알고리즘 이름. 왼쪽 시각화 패널과 오른쪽 코드 패널이 이 값을 따른다.
+export const ArrayVisualiser = ({ algorithm }) => {
 
   const [n, set_n] = useState(10);
   const [finalised_n, set_finalised_n] = useState(n);
@@ -48,6 +70,7 @@ export const ArrayVisualiser = () => {
   const [stopwatch, set_stopwatch] = useState(0);
 
   const stopwatch_interval = useRef(null);
+  const details_modal = useRef(null);
 
   const start_stopwatch = () => {
     set_stopwatch(0);
@@ -101,7 +124,7 @@ export const ArrayVisualiser = () => {
 
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  const [selected_algorithm, set_selected_algorithm] = useState(null);
+  const selected_algorithm = sortingAlgorithms[algorithm];
 
   // F3-1: 단계형 재생 상태
   // step_algorithm이 있으면 단계 모드, null이면 기존 자동 정렬 모드다.
@@ -110,7 +133,7 @@ export const ArrayVisualiser = () => {
   // array 또는 알고리즘이 바뀔 때만 새 Step 목록을 만든다(useStepPlayback이 이를 감지해 초기화).
   const steps = useMemo(() => {
     const generator = step_algorithm ? stepGenerators[step_algorithm] : null;
-    return generator ? generator(array) : EMPTY_STEPS;
+    return generator ? groupStepsByChange(generator(array)) : EMPTY_STEPS;
   }, [step_algorithm, array]);
 
   const {
@@ -134,17 +157,16 @@ export const ArrayVisualiser = () => {
     return selected_item_idx === index ? "#ff6347" : selection_sort_idx === index ? "#32cd32" : "";
   };
 
-  const handle_sort_click = (algo) => {
-    set_selected_algorithm(sortingAlgorithms[algo]);
-    if (stepGenerators[algo]) {
-      // 단계 모드: 실행하지 않고 선택만 한다. 같은 알고리즘을 다시 누르면 처음 단계로 돌아간다.
-      set_step_algorithm(algo);
-      reset_playback();
-      return;
-    }
-    // 기존 자동 정렬 경로(아직 Step 생성기가 없는 알고리즘)
-    set_step_algorithm(null);
-    sortingAlgorithms[algo].func(({ array, swap, speed, start_stopwatch, stop_stopwatch, set_sorting, set_is_sorted, set_selected_item_idx, set_selection_sort_idx, finalised_n, wait, set_array, }));
+  // 탭에서 알고리즘을 고르면 실행하지 않고 선택만 한다.
+  // 단계 모드가 있으면 처음 단계로, 없으면 자동 정렬 모드(Sort 버튼으로 실행)로 둔다.
+  useEffect(() => {
+    set_step_algorithm(stepGenerators[algorithm] ? algorithm : null);
+    reset_playback();
+  }, [algorithm, reset_playback]);
+
+  // 기존 자동 정렬 경로(아직 Step 생성기가 없는 알고리즘)
+  const run_auto_sort = () => {
+    selected_algorithm.func(({ array, swap, speed, start_stopwatch, stop_stopwatch, set_sorting, set_is_sorted, set_selected_item_idx, set_selection_sort_idx, finalised_n, wait, set_array, }));
   };
 
   useEffect(() => {
@@ -153,66 +175,102 @@ export const ArrayVisualiser = () => {
   }, []);
 
   return <>
-    <div className="w-full min-h-[90dvh]" id="array-visualiser">
-      {/* a slider to change the size of the array - daisyUI */}
-      <ArrayLength min={min} max={max} n={n} set_n={set_n} disabled={sorting} reset_array={reset_array} reload_array={reload_array} is_not_same={JSON.stringify(array) !== JSON.stringify(prev_array)} />
+    <div className="w-full min-h-[90dvh] p-4 grid gap-4 lg:grid-cols-[3fr_2fr]" id="array-visualiser">
+      {/* left panel: the sorting visualisation and its controls */}
+      <section className="bg-base-100 rounded-lg shadow p-4 flex flex-col">
+        {/* a slider to change the size of the array - daisyUI */}
+        <ArrayLength min={min} max={max} n={n} set_n={set_n} disabled={sorting} reset_array={reset_array} reload_array={reload_array} is_not_same={JSON.stringify(array) !== JSON.stringify(prev_array)} />
 
-      {/* an array visualiser */}
-      {is_step_mode ? (
-        <ArrayBars array={currentStep.array} activeIndices={currentStep.indices} type={currentStep.type} />
-      ) : (
-        <div className="array-visualiser w-[80dvw] mx-auto flex items-end min-h-[10dvh] max-h-[10dvh] h-[10dvh]">
+        {/* an array visualiser */}
+        {is_step_mode ? (
+          <>
+            <ArrayBars array={currentStep.array} activeIndices={currentStep.indices} comparedIndices={currentStep.compared} type={currentStep.type} />
+            <p className="label-text text-center mt-2">
+              <span className="inline-block w-3 h-3 rounded align-middle mr-1" style={{ backgroundColor: "#ffb020" }}></span>compared
+              <span className="inline-block w-3 h-3 rounded align-middle ml-4 mr-1" style={{ backgroundColor: "#ff6347" }}></span>changed
+            </p>
+          </>
+        ) : (
+          <div className="array-visualiser w-full mt-6 flex items-end h-[30dvh]">
+            {display_array.map((value, index) => (
+              <div
+                key={index}
+                className="array-visualiser-element bg-primary text-primary-content rounded m-0.5 inline-block"
+                style={{
+                  height: `${(value / 10000) * 100}%`,
+                  // proportional width, such that when n = 100, then also all the bars are visible in same row.
+                  width: `${100 / finalised_n}%`,
+                  backgroundColor: get_bar_color(index),
+                }}
+              >
+              </div>
+            ))}
+          </div>
+        )}
+
+        {is_step_mode ? (
+          <StepControls
+            currentStepIndex={currentStepIndex}
+            totalSteps={totalSteps}
+            isPlaying={isPlaying}
+            canGoPrevious={canGoPrevious}
+            canGoNext={canGoNext}
+            onPrevious={previous}
+            onNext={next}
+            onPlay={play}
+            onPause={pause}
+          />
+        ) : (
+          <div className="w-full my-4 flex justify-center">
+            <SortButton array={array} is_sorted={is_sorted} sorting={sorting} sorting_function={run_auto_sort} title={`Sort with ${algorithm}`} />
+          </div>
+        )}
+
+        {/* terminal-like UI to display the array */}
+        <div className="w-full p-4 mt-4 text-sm bg-black text-green-500 font-mono rounded-lg flex flex-wrap">
+          [
           {display_array.map((value, index) => (
-            <div
-              key={index}
-              className="array-visualiser-element bg-primary text-primary-content rounded m-0.5 inline-block"
-              style={{
-                height: `${(value / 10000) * 100}%`,
-                // proportional width, such that when n = 100, then also all the bars are visible in same row.
-                width: `${100 / finalised_n}%`,
-                backgroundColor: get_bar_color(index),
-              }}
-            >
-            </div>
+            <p key={index} className="overflow-x-hidden break-words">{value},</p>
           ))}
+          ]
         </div>
-      )}
 
-      {is_step_mode && (
-        <StepControls
-          currentStepIndex={currentStepIndex}
-          totalSteps={totalSteps}
-          isPlaying={isPlaying}
-          canGoPrevious={canGoPrevious}
-          canGoNext={canGoNext}
-          onPrevious={previous}
-          onNext={next}
-          onPlay={play}
-          onPause={pause}
-        />
-      )}
+        {/* setting the sorting speed */}
+        <SortSpeed speed={speed} set_speed={set_speed} disabled={sorting} stopwatch={stopwatch} />
+      </section>
 
-      {/* terminal-like UI to display the array */}
-      <div className="w-[80dvw] mx-auto p-4 mt-4 text-sm bg-black text-green-500 font-mono rounded-lg flex flex-wrap">
-        [
-        {display_array.map((value, index) => (
-          <p key={index} className="overflow-x-hidden break-words">{value},</p>
-        ))}
-        ]
-      </div>
+      {/* right panel: the code of the selected algorithm, with a button for the full explanation */}
+      <aside className="bg-base-100 rounded-lg shadow p-4 flex flex-col gap-2 lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100dvh-6rem)]">
+        <h2 className="text-2xl font-bold">{selected_algorithm.name}</h2>
+        {/* the code, one line per row. the lines that produced the current step are highlighted. */}
+        <pre className="flex-1 min-h-[30dvh] bg-base-300 p-4 rounded text-sm overflow-auto">
+          {selected_algorithm.code.split("\n").map((line, index) => (
+            <span key={index} className={`block ${is_step_mode && currentStep.lines?.includes(index) ? "bg-warning text-warning-content rounded" : ""}`}>
+              {line}{"\n"}
+            </span>
+          ))}
+        </pre>
+        <button className="btn btn-primary btn-sm self-end" onClick={() => details_modal.current?.showModal()}>
+          More details
+        </button>
+      </aside>
 
-      {/* setting the sorting speed */}
-      <SortSpeed speed={speed} set_speed={set_speed} disabled={sorting} stopwatch={stopwatch} />
-
-      {/* sorting options */}
-      <div className="w-[80dvw] mx-auto grid grid-cols-2 md:flex justify-center mt-4 gap-4 flex-wrap">
-        {
-          Object.keys(sortingAlgorithms)?.map((algo) => <SortButton key={algo} array={array} is_sorted={is_sorted} sorting={sorting} sorting_function={() => handle_sort_click(algo)} title={algo} />)
-        }
-      </div>
-
-      {/* if any algorithm is selected, then show it's details */}
-      <AlgorithmDetails algorithm={selected_algorithm} />
+      {/* the full details (video, complexity, steps, use cases) open in a modal */}
+      <dialog ref={details_modal} className="modal">
+        <div className="modal-box max-w-5xl">
+          <form method="dialog">
+            <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Close">✕</button>
+          </form>
+          <AlgorithmDetails algorithm={selected_algorithm} />
+        </div>
+        <form method="dialog" className="modal-backdrop">
+          <button>close</button>
+        </form>
+      </dialog>
     </div>
   </>;
+};
+
+ArrayVisualiser.propTypes = {
+  algorithm: PropTypes.string.isRequired,
 };

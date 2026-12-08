@@ -8,19 +8,21 @@ const ACTIVE_COLORS = {
 };
 
 // draws the array of the current step. it only reads props, it keeps no state.
-const ArrayBars = ({ array, activeIndices = [], type = "" }) => {
+// comparedIndices: this step compared these positions without changing them. drawn in the compare colour.
+const ArrayBars = ({ array, activeIndices = [], comparedIndices = [], type = "" }) => {
   // bars are scaled by the biggest value, so any range of numbers fits the box
   const max = Math.max(...array, 1);
   const active_color = ACTIVE_COLORS[type] || ACTIVE_COLORS.compare;
 
   return (
     <div
-      className="array-bars w-[80dvw] mx-auto flex items-end h-[30dvh]"
+      className="array-bars w-full mt-6 flex items-end h-[30dvh]"
       role="img"
       aria-label={`Array: ${array.join(", ")}`}
     >
       {array.map((value, index) => {
         const is_active = activeIndices.includes(index);
+        const is_compared = comparedIndices.includes(index);
         return (
           <div
             key={index}
@@ -29,7 +31,7 @@ const ArrayBars = ({ array, activeIndices = [], type = "" }) => {
             style={{
               height: `${Math.max((value / max) * 100, 1)}%`,
               width: `${100 / array.length}%`,
-              backgroundColor: type === "complete" ? "#32cd32" : is_active ? active_color : "",
+              backgroundColor: is_active && type !== "complete" ? active_color : is_compared ? ACTIVE_COLORS.compare : type === "complete" ? "#32cd32" : "",
             }}
           ></div>
         );
@@ -41,6 +43,7 @@ const ArrayBars = ({ array, activeIndices = [], type = "" }) => {
 ArrayBars.propTypes = {
   array: PropTypes.arrayOf(PropTypes.number).isRequired,
   activeIndices: PropTypes.arrayOf(PropTypes.number),
+  comparedIndices: PropTypes.arrayOf(PropTypes.number),
   type: PropTypes.string,
 };
 

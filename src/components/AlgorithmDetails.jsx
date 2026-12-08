@@ -5,7 +5,7 @@ const AlgorithmDetails = ({ algorithm }) => {
   if (!algorithm) return null;
 
   return (
-    <div className="w-[80dvw] mx-auto mt-8 p-6 bg-white rounded-lg shadow-lg">
+    <div className="w-full">
       <h2 className="text-2xl font-bold mb-4">{algorithm.name}</h2>
       {/* if youtube_tutorial_id is not null, then show video */}
       {algorithm.youtube_tutorial_ids && (
@@ -44,7 +44,7 @@ const AlgorithmDetails = ({ algorithm }) => {
       </div>
       <div className="mb-4">
         <strong>Code:</strong>
-        <pre className="bg-gray-200 p-4 rounded max-w-[80dvw] overflow-x-scroll">{algorithm.code}</pre>
+        <pre className="bg-gray-200 p-4 rounded max-w-full overflow-x-auto">{algorithm.code}</pre>
       </div>
       {
         algorithm?.use_cases &&
