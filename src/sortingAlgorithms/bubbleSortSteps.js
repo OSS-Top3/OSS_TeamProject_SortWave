@@ -1,8 +1,9 @@
 const LINES = {
     start: [2],
-    compare: [5],
-    swap: [5, 6, 7, 8],
-    complete: [12],
+    compare: [7],
+    swap: [8, 9],
+    earlyExit: [13],
+    complete: [15],
 };
 
 export function createBubbleSortSteps(inputArray) {
@@ -134,7 +135,9 @@ export function createBubbleSortSteps(inputArray) {
             passSwapped: false,
             isComplete: true,
             reason: stoppedEarly ? "no-swaps" : "all-passes-completed",
-            lines: LINES.complete,
+            lines: stoppedEarly
+                ? [...LINES.earlyExit, ...LINES.complete]
+                : LINES.complete,
             message: stoppedEarly
                 ? "한 바퀴 동안 교환이 일어나지 않음, 정렬 종료!"
                 : "정렬 완료!",
