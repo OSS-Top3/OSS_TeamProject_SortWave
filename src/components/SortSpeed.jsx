@@ -15,7 +15,7 @@ export const SortSpeed = ({ speed, set_speed, disabled, stopwatch }) => {
           </div>
           <input
             type="range"
-            min="0"
+            min="150"
             max="3000"
             value={speed}
             step="10"

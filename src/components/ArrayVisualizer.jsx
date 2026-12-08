@@ -65,7 +65,7 @@ export const ArrayVisualiser = ({ algorithm }) => {
   const [sorting, set_sorting] = useState(false);
   const [is_sorted, set_is_sorted] = useState(false);
 
-  const [speed, set_speed] = useState(10);
+  const [speed, set_speed] = useState(350);
 
   const [stopwatch, set_stopwatch] = useState(0);
 
@@ -184,10 +184,24 @@ export const ArrayVisualiser = ({ algorithm }) => {
         {/* an array visualiser */}
         {is_step_mode ? (
           <>
-            <ArrayBars array={currentStep.array} activeIndices={currentStep.indices} comparedIndices={currentStep.compared} type={currentStep.type} />
+            <ArrayBars
+              array={currentStep.array}
+              currentIndices={currentStep.currentIndices}
+              comparisonIndices={currentStep.comparisonIndices}
+              fixedIndices={currentStep.fixedIndices}
+              type={currentStep.type}
+            />
             <p className="label-text text-center mt-2">
-              <span className="inline-block w-3 h-3 rounded align-middle mr-1" style={{ backgroundColor: "#ffb020" }}></span>compared
-              <span className="inline-block w-3 h-3 rounded align-middle ml-4 mr-1" style={{ backgroundColor: "#ff6347" }}></span>changed
+              <span className="inline-block w-3 h-3 rounded align-middle mr-1" style={{ backgroundColor: "#ff6347" }}></span>현재
+              <span className="inline-block w-3 h-3 rounded align-middle ml-4 mr-1" style={{ backgroundColor: "#ffb020" }}></span>비교대상
+              <span className="inline-block w-3 h-3 rounded align-middle ml-4 mr-1" style={{ backgroundColor: "#32cd32" }}></span>완료
+            </p>
+            <p
+              className={`mt-3 rounded-lg p-3 text-center font-medium ${currentStep.type === "complete" ? "bg-success/15 text-success" : "bg-base-200"}`}
+              role="status"
+              aria-live="polite"
+            >
+              {currentStep.message}
             </p>
           </>
         ) : (
