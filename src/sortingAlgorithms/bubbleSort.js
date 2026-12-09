@@ -7,13 +7,16 @@ export const debouncedBubbleSort = async ({ array, swap, start_stopwatch, stop_s
     // implement each swap after delay of 2000ms
     console.log("sorting", arr);
     for (let i = 0; i < finalised_n - 1; i++) {
+      let swapped = false;
       for (let j = 0; j < finalised_n - i - 1; j++) {
         if (arr[j] > arr[j + 1]) {
           set_selected_item_idx(j);
           console.log("swapping", j, j + 1);
           await swap(j, j + 1, arr);
+          swapped = true;
         }
       }
+      if (!swapped) break;
     }
     console.log("sorted", arr);
   } catch (error) {
@@ -45,19 +48,20 @@ export const bubbleSort = {
   code: `
     // Bubble Sort
     function bubbleSort(arr) {
-      for (let i = arr.length; i > 0; i--) {
-        for (let j = 0; j < i - 1; j++) {
+      for (let i = 0; i < arr.length - 1; i++) {
+        let swapped = false;
+
+        for (let j = 0; j < arr.length - i - 1; j++) {
           if (arr[j] > arr[j + 1]) {
-            let temp = arr[j];
-            arr[j] = arr[j + 1];
-            arr[j + 1] = temp;
+            [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+            swapped = true;
           }
         }
+
+        if (!swapped) break;
       }
       return arr;
     }
-    
-    bubbleSort([8, 5, 2, 9, 5, 6, 3]);
   `,
   algorithm_in_english: [
     "Start with your list of numbers.",

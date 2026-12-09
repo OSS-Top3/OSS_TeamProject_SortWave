@@ -83,7 +83,7 @@ const ExternalDataPanel = ({ onLoadData, disabled = false }) => {
   const is_busy = loading || disabled;
 
   return (
-    <section className="w-[80dvw] mx-auto my-6 p-4 rounded-lg border border-base-300" aria-labelledby="external-data-title">
+    <section className="w-full my-4 p-4 rounded-lg border border-base-300" aria-labelledby="external-data-title">
       <h2 id="external-data-title" className="text-xl font-bold text-center">실제 상품 가격 데이터</h2>
       <p className="text-center text-sm mt-1 opacity-80">통계청 온라인 수집 가격 정보에서 품목을 고르면 상품 가격으로 배열을 만듭니다.</p>
 
