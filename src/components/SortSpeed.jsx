@@ -6,7 +6,7 @@ export const SortSpeed = ({ speed, set_speed, disabled, stopwatch }) => {
   };
   return (
     <>
-      <div className="w-[80dvw] mx-auto flex justify-center my-4">
+      <div className="w-full flex justify-center my-4">
         <label className="label w-full">
           <div className='w-32'>
             <p className="label-text">Visualization Speed</p>
@@ -15,7 +15,7 @@ export const SortSpeed = ({ speed, set_speed, disabled, stopwatch }) => {
           </div>
           <input
             type="range"
-            min="0"
+            min="150"
             max="3000"
             value={speed}
             step="10"
@@ -29,7 +29,7 @@ export const SortSpeed = ({ speed, set_speed, disabled, stopwatch }) => {
         </label>
       </div>
       {/* show stopwatch */}
-      <div className="w-[80dvw] mx-auto flex justify-center my-4">
+      <div className="w-full flex justify-center my-4">
         <p className="label-text">Stopwatch: {format_time(stopwatch)}</p>
       </div>
     </>

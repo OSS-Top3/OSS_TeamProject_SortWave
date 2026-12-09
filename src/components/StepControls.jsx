@@ -18,7 +18,7 @@ const StepControls = ({
   const status = !has_steps ? "No steps" : isPlaying ? "Playing" : is_completed ? "Completed" : "Paused";
 
   return (
-    <div className="step-controls w-[80dvw] mx-auto my-4 flex flex-col items-center gap-2">
+    <div className="step-controls w-full my-4 flex flex-col items-center gap-2">
       <div className="flex justify-center gap-2 flex-wrap w-full">
         <button
           className="btn btn-secondary btn-sm flex-1 sm:flex-none"
