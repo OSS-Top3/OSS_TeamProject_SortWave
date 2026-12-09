@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-export const ArrayLength = ({ min, max, n, set_n, disabled, reset_array, reload_array, is_not_same }) => {
+export const ArrayLength = ({ min, max, n, set_n, disabled, reset_array, reload_array, is_not_same, reset_label = "Generate Random Array" }) => {
   return (
     <div className='max-w-[80dvw] mx-auto'>
       {/* title for this section */}
@@ -22,7 +22,7 @@ export const ArrayLength = ({ min, max, n, set_n, disabled, reset_array, reload_
           onClick={() => reset_array()}
           disabled={disabled}
         >
-          Generate Random Array
+          {reset_label}
         </button>
         {
           is_not_same &&
@@ -48,7 +48,8 @@ ArrayLength.propTypes = {
   disabled: PropTypes.bool.isRequired,
   reset_array: PropTypes.func.isRequired,
   reload_array: PropTypes.func.isRequired,
-  is_not_same: PropTypes.bool.isRequired
+  is_not_same: PropTypes.bool.isRequired,
+  reset_label: PropTypes.string,
 };
 
 export default ArrayLength;
