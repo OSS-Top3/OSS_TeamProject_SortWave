@@ -9,6 +9,8 @@ import { useStepPlayback } from "../hooks/useStepPlayback";
 import { createBubbleSortSteps } from "../sortingAlgorithms/bubbleSortSteps";
 import ArrayBars from "./ArrayBars";
 import StepControls from "./StepControls";
+import ExternalDataPanel from "./ExternalDataPanel";
+import { formatPrice, sampleSortItems } from "../services/normalizeExternalData";
 
 // 단계형 재생을 지원하는 알고리즘. 여기에 없는 알고리즘은 기존 자동 정렬 경로로 실행한다.
 // TODO(F3-1): A가 나머지 생성기(또는 stepGenerators 등록 객체)를 추가하면 여기에 연결한다.
@@ -59,6 +61,11 @@ export const ArrayVisualiser = ({ algorithm }) => {
   const [array, set_array] = useState(generateRandomArrayOfSizeN(n));
   const [prev_array, set_prev_array] = useState(array);
 
+  // F2: API에서 받은 상품 목록(SortItem[]). 비어 있으면 기존처럼 랜덤 숫자를 쓴다.
+  // 같은 가격의 상품은 정규화 단계에서 하나만 남기므로 가격으로 상품명을 찾을 수 있다.
+  const [price_pool, set_price_pool] = useState([]);
+  const label_by_value = useMemo(() => new Map(price_pool.map((item) => [item.value, item.label])), [price_pool]);
+
   const [selected_item_idx, set_selected_item_idx] = useState(-1);
   const [selection_sort_idx, set_selection_sort_idx] = useState(-1);
 
@@ -87,9 +94,12 @@ export const ArrayVisualiser = ({ algorithm }) => {
     clearInterval(stopwatch_interval.current);
   };
 
-  const reset_array = () => {
-    set_finalised_n(n);
-    const new_array = generateRandomArrayOfSizeN(n);
+  // pool을 넘기면(새 API 데이터를 받은 직후) 그 목록에서, 아니면 현재 price_pool에서 n개를 고른다.
+  const reset_array = (pool = price_pool) => {
+    const new_array = pool.length > 0
+      ? sampleSortItems(pool, n).map((item) => item.value)
+      : generateRandomArrayOfSizeN(n);
+    set_finalised_n(new_array.length);
     set_array(JSON.parse(JSON.stringify(new_array)));
     set_prev_array(JSON.parse(JSON.stringify(new_array)));
     set_is_sorted(false);
@@ -152,6 +162,7 @@ export const ArrayVisualiser = ({ algorithm }) => {
 
   const is_step_mode = currentStep !== null;
   const display_array = is_step_mode ? currentStep.array : array;
+  const display_labels = label_by_value.size > 0 ? display_array.map((value) => label_by_value.get(value) ?? "") : [];
 
   const get_bar_color = (index) => {
     return selected_item_idx === index ? "#ff6347" : selection_sort_idx === index ? "#32cd32" : "";
@@ -169,6 +180,12 @@ export const ArrayVisualiser = ({ algorithm }) => {
     selected_algorithm.func(({ array, swap, speed, start_stopwatch, stop_stopwatch, set_sorting, set_is_sorted, set_selected_item_idx, set_selection_sort_idx, finalised_n, wait, set_array, }));
   };
 
+  // ExternalDataPanel이 새 가격 데이터를 넘기면 그 상품들로 배열을 다시 만든다(재생 상태는 steps가 바뀌며 초기화됨).
+  const handle_load_data = (items) => {
+    set_price_pool(items);
+    reset_array(items);
+  };
+
   useEffect(() => {
     reset_array();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -179,7 +196,10 @@ export const ArrayVisualiser = ({ algorithm }) => {
       {/* left panel: the sorting visualisation and its controls */}
       <section className="bg-base-100 rounded-lg shadow p-4 flex flex-col">
         {/* a slider to change the size of the array - daisyUI */}
-        <ArrayLength min={min} max={max} n={n} set_n={set_n} disabled={sorting} reset_array={reset_array} reload_array={reload_array} is_not_same={JSON.stringify(array) !== JSON.stringify(prev_array)} />
+        <ArrayLength min={min} max={max} n={n} set_n={set_n} disabled={sorting} reset_array={() => reset_array()} reload_array={reload_array} is_not_same={JSON.stringify(array) !== JSON.stringify(prev_array)} reset_label={price_pool.length > 0 ? "Pick Other Products" : "Generate Random Array"} />
+
+        {/* F2: 실제 상품 가격 데이터 불러오기 */}
+        <ExternalDataPanel onLoadData={handle_load_data} disabled={sorting} />
 
         {/* an array visualiser */}
         {is_step_mode ? (
@@ -190,6 +210,7 @@ export const ArrayVisualiser = ({ algorithm }) => {
               comparisonIndices={currentStep.comparisonIndices}
               fixedIndices={currentStep.fixedIndices}
               type={currentStep.type}
+              labels={display_labels}
             />
             <p className="label-text text-center mt-2">
               <span className="inline-block w-3 h-3 rounded align-middle mr-1" style={{ backgroundColor: "#ff6347" }}></span>현재
@@ -205,21 +226,8 @@ export const ArrayVisualiser = ({ algorithm }) => {
             </p>
           </>
         ) : (
-          <div className="array-visualiser w-full mt-6 flex items-end h-[30dvh]">
-            {display_array.map((value, index) => (
-              <div
-                key={index}
-                className="array-visualiser-element bg-primary text-primary-content rounded m-0.5 inline-block"
-                style={{
-                  height: `${(value / 10000) * 100}%`,
-                  // proportional width, such that when n = 100, then also all the bars are visible in same row.
-                  width: `${100 / finalised_n}%`,
-                  backgroundColor: get_bar_color(index),
-                }}
-              >
-              </div>
-            ))}
-          </div>
+          // 기존 자동 정렬 경로도 ArrayBars로 그려 가격처럼 큰 값도 최댓값 기준으로 맞추고 상품명을 함께 보여 준다.
+          <ArrayBars array={display_array} labels={display_labels} getBarColor={get_bar_color} />
         )}
 
         {is_step_mode ? (
@@ -242,11 +250,25 @@ export const ArrayVisualiser = ({ algorithm }) => {
 
         {/* terminal-like UI to display the array */}
         <div className="w-full p-4 mt-4 text-sm bg-black text-green-500 font-mono rounded-lg flex flex-wrap">
-          [
-          {display_array.map((value, index) => (
-            <p key={index} className="overflow-x-hidden break-words">{value},</p>
-          ))}
-          ]
+          {display_labels.length > 0 ? (
+            // 상품 데이터: 한 줄에 "번호. 상품명 — 가격"
+            <ol className="w-full space-y-0.5">
+              {display_array.map((value, index) => (
+                <li key={index} className="break-words">
+                  <span className="opacity-60">{String(index + 1).padStart(2, "0")}.</span>{" "}
+                  {display_labels[index] || "(이름 없음)"} — <span className="text-yellow-300">{formatPrice(value)}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <>
+              [
+              {display_array.map((value, index) => (
+                <p key={index} className="overflow-x-hidden break-words">{value},</p>
+              ))}
+              ]
+            </>
+          )}
         </div>
 
         {/* setting the sorting speed */}
