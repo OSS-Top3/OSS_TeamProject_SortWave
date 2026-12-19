@@ -7,8 +7,10 @@ import { sortingAlgorithms } from "../sortingAlgorithms";
 import AlgorithmDetails from "./AlgorithmDetails";
 import { useStepPlayback } from "../hooks/useStepPlayback";
 import { createBubbleSortSteps } from "../sortingAlgorithms/bubbleSortSteps";
+import { createSelectionSortSteps } from "../sortingAlgorithms/selectionSortSteps";
 import { createInsertionSortSteps } from "../sortingAlgorithms/insertionSortSteps";
 import { createQuickSortSteps } from "../sortingAlgorithms/quickSortSteps";
+import { createMergeSortSteps } from "../sortingAlgorithms/mergeSortSteps";
 import { createCountingSortSteps } from "../sortingAlgorithms/countingSortSteps";
 import ArrayBars from "./ArrayBars";
 import StepControls from "./StepControls";
@@ -19,8 +21,10 @@ import { formatPrice, sampleSortItems } from "../services/normalizeExternalData"
 // TODO(F3-1): A가 나머지 생성기(또는 stepGenerators 등록 객체)를 추가하면 여기에 연결한다.
 const stepGenerators = {
   "Bubble Sort": createBubbleSortSteps,
+  "Selection Sort": createSelectionSortSteps,
   "Insertion Sort": createInsertionSortSteps,
   "Quick Sort": createQuickSortSteps,
+  "Merge Sort": createMergeSortSteps,
   "Counting Sort": createCountingSortSteps,
 };
 
