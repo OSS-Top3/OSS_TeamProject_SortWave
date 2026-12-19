@@ -1,7 +1,6 @@
 import axios from "axios";
 
-// 가격 정보 API를 브라우저에서 호출
-// 브라우저는 data.go.kr을 직접 부르지 않고, 인증키를 가진 우리 서버 함수(/api/)를 부름
+// 가격 정보 API를 서버 함수에서 호출
 
 const apiClient = axios.create({
   baseURL: "/api",
