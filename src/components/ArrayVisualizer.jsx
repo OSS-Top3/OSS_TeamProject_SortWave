@@ -8,6 +8,7 @@ import AlgorithmDetails from "./AlgorithmDetails";
 import { useStepPlayback } from "../hooks/useStepPlayback";
 import { createBubbleSortSteps } from "../sortingAlgorithms/bubbleSortSteps";
 import { createInsertionSortSteps } from "../sortingAlgorithms/insertionSortSteps";
+import { createQuickSortSteps } from "../sortingAlgorithms/quickSortSteps";
 import ArrayBars from "./ArrayBars";
 import StepControls from "./StepControls";
 import ExternalDataPanel from "./ExternalDataPanel";
@@ -18,6 +19,7 @@ import { formatPrice, sampleSortItems } from "../services/normalizeExternalData"
 const stepGenerators = {
   "Bubble Sort": createBubbleSortSteps,
   "Insertion Sort": createInsertionSortSteps,
+  "Quick Sort": createQuickSortSteps,
 };
 
 // 단계 모드가 아닐 때 매 렌더마다 새 빈 배열이 생겨 hook이 불필요하게 초기화되지 않도록 고정한다.
