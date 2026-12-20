@@ -1,4 +1,3 @@
-// selectionSort.code를 줄 단위로 나눴을 때의 줄 번호(0번은 빈 줄).
 const LINES = {
     start: [2],
     pick: [3, 4],
@@ -10,7 +9,6 @@ const LINES = {
 };
 
 // 정렬되지 않은 구간에서 가장 작은 값을 찾아 구간의 맨 앞과 바꾼다.
-// 앞에서부터 한 칸씩 위치가 확정되므로, 확정된 칸은 fixedIndices로 계속 표시한다.
 export function createSelectionSortSteps(inputArray) {
     const array = [...inputArray];
     const steps = [
@@ -36,14 +34,12 @@ export function createSelectionSortSteps(inputArray) {
     if (array.length <= 1) return steps;
 
     let comparisonNumber = 0;
-    // 앞에서부터 count칸이 확정된 상태의 인덱스 목록. 예: count = 2 → [0, 1]
     const fixed = (count) => {
         const result = [];
         for (let k = 0; k < count; k++) result.push(k);
         return result;
     };
 
-    // 마지막 한 칸은 나머지가 모두 확정되면 저절로 확정되므로 n - 1번만 돈다.
     for (let i = 0; i < array.length - 1; i++) {
         let minIdx = i;
 
