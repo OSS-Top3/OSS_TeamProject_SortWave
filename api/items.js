@@ -1,4 +1,4 @@
-// GET /api/items → { items: [{ code, name }] }  (getPriceItemList)
+// getPriceItemList
 import { handleItemsRequest, sendJson } from "./_lib/bpp.js";
 
 export default async function handler(req, res) {

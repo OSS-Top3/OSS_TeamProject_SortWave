@@ -1,4 +1,3 @@
-// mergeSort.code를 줄 단위로 나눴을 때의 줄 번호(0번은 빈 줄).
 const LINES = {
     start: [2],
     divide: [9, 10, 11],
@@ -12,24 +11,19 @@ const LINES = {
     complete: [14],
 };
 
-// from부터 to까지의 인덱스 목록. 예: indexRange(2, 4) → [2, 3, 4]
+// from부터 to까지의 인덱스 목록
 function indexRange(from, to) {
     const result = [];
     for (let i = from; i <= to; i++) result.push(i);
     return result;
 }
 
-// 화면에 보여 줄 구간 이름. 예: 0~2 → "1~3번", 한 칸이면 "1번"
+// 화면에 보여 줄 구간
 function rangeName(from, to) {
     if (from === to) return `${from + 1}번`;
     return `${from + 1}~${to + 1}번`;
 }
 
-// 구간을 반으로 나눠 각각 정렬한 뒤, 두 구간의 앞 값끼리 비교하며 하나로 합친다.
-// 코드처럼 결과를 새 배열에 덮어쓰면 화면 중간에 같은 값이 두 번 보이므로,
-// 오른쪽 값을 고를 때는 그 값을 결과 자리로 옮기고 그 사이 값들을 한 칸씩 뒤로 민다.
-// 그래서 매 단계의 배열은 원래 값들의 순서만 바뀐 상태이고(막대와 상품명이 함께 움직인다),
-// 배열의 모습은 코드의 [resultArray, 남은 left, 남은 right]와 같다.
 export function createMergeSortSteps(inputArray) {
     const array = [...inputArray];
     const steps = [
@@ -56,7 +50,6 @@ export function createMergeSortSteps(inputArray) {
     const lastIndex = array.length - 1;
     let comparisonNumber = 0;
 
-    // 모든 Step에 공통으로 들어가는 값은 여기서 채운다(Quick Sort의 addStep과 같은 방식).
     const addStep = (step) => steps.push({
         array: [...array],
         arrayBefore: [...array],
@@ -72,7 +65,7 @@ export function createMergeSortSteps(inputArray) {
         // 전체 배열을 합치는 마지막 병합에서는 앞에서부터 채운 칸이 바로 최종 위치다.
         const isLastMerge = low === 0 && high === lastIndex;
         let left = low; // 왼쪽 구간에서 다음에 볼 값의 위치
-        let leftEnd = mid; // 왼쪽 구간의 끝(오른쪽 값이 앞으로 오면 한 칸씩 뒤로 밀린다)
+        let leftEnd = mid; // 왼쪽 구간의 끝(오른쪽 값이 앞으로 오면 한 칸씩 뒤로 밀림)
         let right = mid + 1; // 오른쪽 구간에서 다음에 볼 값의 위치
 
         addStep({
@@ -113,7 +106,7 @@ export function createMergeSortSteps(inputArray) {
                 continue;
             }
 
-            // 오른쪽 값을 left 자리로 옮기고, 그 사이 값들은 한 칸씩 뒤로 민다.
+            // 오른쪽 값을 left 자리로 옮기고, 그 사이 값들은 한 칸씩 뒤로 밀기
             const arrayBefore = [...array];
             for (let k = right; k > left; k--) {
                 array[k] = array[k - 1];
@@ -139,7 +132,7 @@ export function createMergeSortSteps(inputArray) {
             right++;
         }
 
-        // 마지막 병합이 끝나면 정렬이 끝난 것이므로 바로 complete Step으로 넘어간다.
+        // 마지막 병합이 끝나면 정렬이 끝난 것이므로 바로 complete Step으로
         if (isLastMerge) return;
 
         addStep({
@@ -157,10 +150,7 @@ export function createMergeSortSteps(inputArray) {
 
     function sortRange(low, high) {
         if (low >= high) return;
-
-        // 코드의 Math.floor(arr.length / 2)와 같게 왼쪽 구간 길이를 정한다.
         const mid = low + Math.floor((high - low + 1) / 2) - 1;
-
         addStep({
             type: "divide",
             indices: indexRange(low, high),
